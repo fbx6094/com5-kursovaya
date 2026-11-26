@@ -34,6 +34,11 @@ qt_add_executable(untitled_client
     common/protocol.h
 )
 
+set_target_properties(untitled_server untitled_client PROPERTIES
+    WIN32_EXECUTABLE TRUE
+    MACOSX_BUNDLE TRUE
+)
+
 target_link_libraries(untitled_client
     PRIVATE
     Qt::Core
