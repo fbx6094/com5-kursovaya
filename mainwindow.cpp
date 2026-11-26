@@ -1,15 +1,46 @@
 #include "mainwindow.h"
-#include "common/protocol.h"
+
+#include <QAbstractSocket>
 #include <QHostAddress>
 #include <QNetworkDatagram>
+#include <QNetworkInterface>
 #include <QPixmap>
 #include <QSizePolicy>
+#include <QStringList>
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QUdpSocket>
 #include <QVBoxLayout>
 
+#include "common/protocol.h"
 #include "ui_mainwindow.h"
+
+namespace {
+QString getLocalIpAddresses() {
+    QStringList ips;
+
+    for (const QNetworkInterface& iface : QNetworkInterface::allInterfaces()) {
+        const auto flags = iface.flags();
+        // Берём только включённые, активные интерфейсы и отбрасываем 127.0.0.1
+        if (!flags.testFlag(QNetworkInterface::IsUp) ||
+            !flags.testFlag(QNetworkInterface::IsRunning) ||
+            flags.testFlag(QNetworkInterface::IsLoopBack)) {
+            continue;
+        }
+
+        for (const QNetworkAddressEntry& entry : iface.addressEntries()) {
+            const QHostAddress ip = entry.ip();
+            // Берём только IPv4 и отбрасываем автоназначенные 169.254.x.x
+            if (ip.protocol() == QAbstractSocket::IPv4Protocol &&
+                !ip.isLinkLocal()) {
+                ips.append(ip.toString());
+            }
+        }
+    }
+
+    return ips.isEmpty() ? "не найден" : ips.join(", ");
+}
+}  // namespace
 
 MainWindow::MainWindow(QWidget* parent)
     : QMainWindow(parent),
@@ -51,7 +82,11 @@ MainWindow::MainWindow(QWidget* parent)
                                  discoverysocket->errorString());
     }
 
-    statusBar()->showMessage("Сервер запущен на порту " + QString::number(Protocol::tcpPort));
+    const QString localIp = getLocalIpAddresses();
+
+    statusBar()->showMessage(QString("Сервер запущен | IP: %1 | Порт: %2")
+                                 .arg(localIp)
+                                 .arg(Protocol::tcpPort));
 }
 
 MainWindow::~MainWindow() { delete ui; }
@@ -148,7 +183,8 @@ void MainWindow::handlediscovery() {
             continue;
         }
 
-        const QByteArray responce = QByteArray(Protocol::discoveryResponce) + "|" + QByteArray::number(Protocol::tcpPort);
+        const QByteArray responce = QByteArray(Protocol::discoveryResponce) +
+                                    "|" + QByteArray::number(Protocol::tcpPort);
 
         discoverysocket->writeDatagram(responce, datagram.senderAddress(),
                                        datagram.senderPort());

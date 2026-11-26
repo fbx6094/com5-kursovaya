@@ -14,11 +14,6 @@ qt_add_executable(ScreenStream_server
     common/protocol.h
 )
 
-set_target_properties(ScreenStream_server PROPERTIES
-    WIN32_EXECUTABLE TRUE
-    MACOSX_BUNDLE TRUE
-)
-
 target_link_libraries(ScreenStream_server
     PRIVATE
     Qt::Core

@@ -43,8 +43,8 @@ CMakeLists.txt.user*
 
 *.flc
 
-*.typ
-*.bib
+
+
 .*.swp
 c_cpp_properties.json
 
